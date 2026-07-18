@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IQ Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F7F5;
+    --panel: #FFFFFF;
+    --ink: #1F2A24;
+    --muted: #7A8A81;
+    --border: #E1E9E4;
+    --sage: #4C8577;
+    --sage-light: #E8F0EC;
+    --amber: #C97A3D;
+    --amber-light: #FBEEE1;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px 80px;
+  }
+
+  .wrap { width: 100%; max-width: 620px; }
+
+  h1 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 30px;
+    font-weight: 600;
+    margin: 0 0 6px;
+  }
+
+  .subhead { font-size: 14.5px; color: var(--muted); margin: 0 0 20px; }
+
+  .disclaimer {
+    background: var(--sage-light);
+    border: 1px solid rgba(76,133,119,0.25);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #2E4A41;
+    margin-bottom: 28px;
+  }
+  .disclaimer strong { color: var(--sage); }
+
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--border);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+  }
+  .mode-tab {
+    flex: 1;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .mode-tab.active { background: var(--panel); color: var(--sage); }
+
+  textarea.chat-input {
+    width: 100%;
+    min-height: 220px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 0.2s ease;
+  }
+  textarea.chat-input:focus { border-color: var(--sage); }
+
+  .insights-char-count { font-size: 12px; color: var(--muted); margin: 8px 0 18px; }
+  .insights-char-count.warn { color: var(--amber); }
+
+  .archetype-hero { text-align: center; padding: 6px 0 24px; }
+  .archetype-label {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--sage);
+  }
+  .archetype-blurb { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+  .trait-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .trait-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 4px;
+  }
+  .trait-description { font-size: 13.5px; line-height: 1.55; color: var(--ink); }
+
+  .notable-moment {
+    background: var(--amber-light);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 18px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: #6B4423;
+    font-style: italic;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 2px 4px rgba(31,42,36,0.03), 0 16px 32px rgba(31,42,36,0.05);
+  }
+
+  /* Intro screen */
+  .category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 26px;
+  }
+  .category-chip {
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--sage);
+    background: var(--sage-light);
+    padding: 7px 14px;
+    border-radius: 99px;
+  }
+
+  button.primary {
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--sage);
+    color: #FFFFFF;
+    border: none;
+    padding: 14px 26px;
+    border-radius: 10px;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  button.primary:hover:not(:disabled) { background: #3D6D61; transform: translateY(-1px); }
+  button.primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  /* Quiz screen */
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .progress-text { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .progress-track {
+    flex: 1;
+    height: 5px;
+    background: var(--border);
+    border-radius: 99px;
+    margin: 0 14px;
+    overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: var(--sage); border-radius: 99px; transition: width 0.3s ease; }
+
+  .tag-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tag {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+  .tag.category { background: var(--sage-light); color: var(--sage); }
+  .tag.difficulty { background: var(--amber-light); color: var(--amber); }
+
+  .question-text {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 19px;
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  button.option {
+    text-align: left;
+    font-family: 'Inter', sans-serif;
+    font-size: 14.5px;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    padding: 14px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  button.option:hover:not(:disabled) { border-color: var(--sage); }
+  button.option:disabled { cursor: default; }
+  button.option.selected-correct { border-color: var(--sage); background: var(--sage-light); }
+  button.option.selected-wrong { border-color: var(--amber); background: var(--amber-light); }
+  button.option.reveal-correct { border-color: var(--sage); background: var(--sage-light); }
+
+  .feedback {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .feedback.correct { background: var(--sage-light); color: #2E4A41; }
+  .feedback.incorrect { background: var(--amber-light); color: #6B4423; }
+
+  .next-btn { margin-top: 18px; }
+
+  .loading-state {
+    text-align: center;
+    padding: 40px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Results screen */
+  .score-hero {
+    text-align: center;
+    padding: 10px 0 28px;
+  }
+  .score-number {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 56px;
+    font-weight: 700;
+    color: var(--sage);
+    line-height: 1;
+  }
+  .score-label { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  .category-breakdown { display: flex; flex-direction: column; gap: 14px; margin: 24px 0; }
+  .breakdown-row { display: flex; align-items: center; gap: 12px; }
+  .breakdown-label {
+    font-size: 13px;
+    font-weight: 500;
+    width: 100px;
+    text-transform: capitalize;
+    color: var(--ink);
+  }
+  .breakdown-track {
+    flex: 1;
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .breakdown-fill { height: 100%; background: var(--sage); border-radius: 99px; }
+  .breakdown-fraction { font-size: 12.5px; color: var(--muted); width: 36px; text-align: right; }
+
+  .error-box {
+    border: 1px solid var(--amber);
+    color: #6B4423;
+    background: var(--amber-light);
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    margin-top: 16px;
+  }
+
+  /* ---------- Auth gate ---------- */
+  .auth-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 380px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 2px 4px rgba(31,42,36,0.03), 0 16px 32px rgba(31,42,36,0.05);
+  }
+  .auth-title {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 6px;
+    text-align: center;
+  }
+  .auth-subhead {
+    font-size: 13.5px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 22px;
+  }
+  .auth-field { margin-bottom: 14px; }
+  .auth-field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .auth-field input {
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    background: var(--bg);
+    outline: none;
+  }
+  .auth-field input:focus { border-color: var(--sage); }
+  .auth-toggle {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 16px;
+  }
+  .auth-toggle a { color: var(--sage); font-weight: 600; cursor: pointer; text-decoration: none; }
+  .auth-error {
+    background: var(--amber-light);
+    color: #6B4423;
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+  }
+
+  /* ---------- Header ---------- */
+  .app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 22px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .app-header h1 { margin-bottom: 2px; }
+  .header-stats { display: flex; gap: 10px; align-items: center; }
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .stat-pill .stat-icon { font-size: 15px; }
+  button.logout-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 9px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  button.logout-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* ---------- Achievements panel ---------- */
+  .achievements-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-top: 20px;
+  }
+  .achievements-panel h2 {
+    font-family: 'Lora', Georgia, serif;
+    font-size: 17px;
+    margin: 0 0 16px;
+  }
+  .achievement-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+  .achievement-badge {
+    text-align: center;
+    padding: 16px 10px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .achievement-badge.earned { background: var(--sage-light); border-color: rgba(76,133,119,0.3); }
+  .achievement-badge .badge-icon { font-size: 26px; margin-bottom: 8px; opacity: 0.35; }
+  .achievement-badge.earned .badge-icon { opacity: 1; }
+  .achievement-badge .badge-name { font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+  .achievement-badge .badge-desc { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+
+  .achievement-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--sage);
+    color: #fff;
+    padding: 14px 22px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    z-index: 100;
+    animation: toastIn 0.3s ease;
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  .hidden { display: none; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<!-- Auth gate: shown until a session exists -->
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <div class="auth-title" id="authTitle">Welcome back</div>
+    <div class="auth-subhead" id="authSubhead">Log in to track your progress</div>
+    <div id="authError"></div>
+    <div class="auth-field">
+      <label>Email</label>
+      <input type="email" id="authEmail" placeholder="you@example.com" />
+    </div>
+    <div class="auth-field">
+      <label>Password</label>
+      <input type="password" id="authPassword" placeholder="At least 6 characters" />
+    </div>
+    <button class="primary" id="authSubmitBtn">Log In</button>
+    <div class="auth-toggle" id="authToggle">
+      Don't have an account? <a id="authToggleLink">Sign up</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main app: hidden until logged in -->
+<div class="wrap hidden" id="appWrap">
+  <div class="app-header">
+    <div>
+      <h1 id="welcomeHeading">IQ Explorer</h1>
+      <p class="subhead" style="margin-bottom:0;">A reasoning-skills warm-up across pattern, verbal, logic, and numerical puzzles.</p>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill"><span class="stat-icon">🔥</span><span id="streakStat">0</span> day streak</div>
+      <div class="stat-pill"><span class="stat-icon">⭐</span><span id="pointsStat">0</span> points</div>
+      <button class="logout-btn" id="logoutBtn">Log out</button>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>Not a real IQ or intelligence assessment.</strong> The Reasoning Quiz is a casual puzzle game with freshly generated questions - fun practice, not a validated psychometric instrument. Conversation Insights reflects communication <em>style</em> only - it never estimates intelligence, IQ, or mental state. Neither mode is a substitute for a real cognitive or psychological assessment, which only a licensed psychologist can provide.
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tabQuiz">Reasoning Quiz</button>
+    <button class="mode-tab" id="tabInsights">Conversation Insights</button>
+  </div>
+
+  <!-- Reasoning Quiz mode -->
+  <div id="quizMode">
+    <!-- Intro screen -->
+    <div class="panel" id="introScreen">
+      <div class="category-list">
+        <span class="category-chip">Pattern Recognition</span>
+        <span class="category-chip">Verbal Reasoning</span>
+        <span class="category-chip">Logical Deduction</span>
+        <span class="category-chip">Numerical Reasoning</span>
+      </div>
+      <p style="font-size:13.5px; color:var(--muted); margin-bottom:20px;">12 questions, difficulty adapts as you go. Takes about 5-8 minutes.</p>
+      <button class="primary" id="startBtn">Start</button>
+    </div>
+
+    <!-- Quiz screen -->
+    <div class="panel hidden" id="quizScreen">
+      <div class="progress-row">
+        <span class="progress-text" id="progressText">1 / 12</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div class="tag-row">
+        <span class="tag category" id="categoryTag">—</span>
+        <span class="tag difficulty" id="difficultyTag">—</span>
+      </div>
+      <div id="questionArea">
+        <div class="loading-state">Writing your next puzzle…</div>
+      </div>
+    </div>
+
+    <!-- Results screen -->
+    <div class="panel hidden" id="resultsScreen">
+      <div class="score-hero">
+        <div class="score-number" id="scoreNumber">0</div>
+        <div class="score-label">Reasoning Score (out of 100) — not an IQ score</div>
+      </div>
+      <div class="category-breakdown" id="categoryBreakdown"></div>
+      <p id="growthNote" style="font-size:13.5px; color:var(--muted); line-height:1.6; margin-bottom:22px;"></p>
+      <button class="primary" id="retryBtn">Try Again</button>
+    </div>
+  </div>
+
+  <!-- Conversation Insights mode -->
+  <div id="insightsMode" class="hidden">
+    <div class="panel" id="insightsInputScreen">
+      <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">Paste a chat you've had with Claude, ChatGPT, Gemini, or similar. The longer and more varied, the better the read.</p>
+      <textarea class="chat-input" id="chatInput" placeholder="Paste your conversation here..."></textarea>
+      <div class="insights-char-count" id="insightsCharCount">0 / 8000</div>
+      <button class="primary" id="analyzeBtn">Analyze</button>
+      <div id="insightsErrorZone"></div>
+    </div>
+
+    <div class="panel hidden" id="insightsResultsScreen">
+      <div class="archetype-hero">
+        <div class="archetype-label" id="archetypeLabel">—</div>
+        <div class="archetype-blurb" id="archetypeBlurb"></div>
+      </div>
+      <div id="traitsZone"></div>
+      <div class="notable-moment" id="notableMoment"></div>
+      <button class="primary" id="insightsRetryBtn" style="margin-top:22px;">Analyze Another Chat</button>
+    </div>
+  </div>
+
+  <!-- Achievements panel -->
+  <div class="achievements-panel">
+    <h2>Achievements</h2>
+    <div class="achievement-grid" id="achievementGrid"></div>
+  </div>
+</div>
+
+<script src="/auth.js"></script>
+<script src="/app.js"></script>
+<script>
+  // ---------- Auth gate wiring ----------
+  const authWrap = document.getElementById('authWrap');
+  const appWrap = document.getElementById('appWrap');
+  const authTitle = document.getElementById('authTitle');
+  const authSubhead = document.getElementById('authSubhead');
+  const authEmail = document.getElementById('authEmail');
+  const authPassword = document.getElementById('authPassword');
+  const authSubmitBtn = document.getElementById('authSubmitBtn');
+  const authError = document.getElementById('authError');
+  const authToggle = document.getElementById('authToggle');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const welcomeHeading = document.getElementById('welcomeHeading');
+  const streakStat = document.getElementById('streakStat');
+  const pointsStat = document.getElementById('pointsStat');
+  const achievementGrid = document.getElementById('achievementGrid');
+
+  let authMode = 'login'; // or 'signup'
+
+  function updateAuthModeUI() {
+    if (authMode === 'signup') {
+      authTitle.textContent = 'Create an account';
+      authSubhead.textContent = 'Track your streak, points, and achievements';
+      authSubmitBtn.textContent = 'Sign Up';
+      authToggle.innerHTML = 'Already have an account? <a>Log in</a>';
+    } else {
+      authTitle.textContent = 'Welcome back';
+      authSubhead.textContent = 'Log in to track your progress';
+      authSubmitBtn.textContent = 'Log In';
+      authToggle.innerHTML = "Don't have an account? <a>Sign up</a>";
+    }
+    authError.innerHTML = '';
+  }
+
+  // Event delegation on the container - survives the innerHTML re-render above,
+  // unlike binding directly to the <a> (which gets destroyed and recreated each toggle)
+  authToggle.addEventListener('click', (e) => {
+    if (e.target.tagName === 'A') {
+      authMode = authMode === 'login' ? 'signup' : 'login';
+      updateAuthModeUI();
+    }
+  });
+
+  authSubmitBtn.addEventListener('click', async () => {
+    const email = authEmail.value.trim();
+    const password = authPassword.value;
+    authError.innerHTML = '';
+
+    if (!email || !password) {
+      authError.innerHTML = '<div class="auth-error">Enter both email and password.</div>';
+      return;
+    }
+
+    authSubmitBtn.disabled = true;
+    authSubmitBtn.textContent = authMode === 'signup' ? 'Creating account…' : 'Logging in…';
+
+    try {
+      if (authMode === 'signup') {
+        await Auth.signUp(email, password);
+      } else {
+        await Auth.signIn(email, password);
+      }
+      await enterApp();
+    } catch (err) {
+      authError.innerHTML = `<div class="auth-error">${err.message}</div>`;
+    } finally {
+      authSubmitBtn.disabled = false;
+      authSubmitBtn.textContent = authMode === 'signup' ? 'Sign Up' : 'Log In';
+    }
+  });
+
+  logoutBtn.addEventListener('click', async () => {
+    await Auth.signOut();
+    appWrap.classList.add('hidden');
+    authWrap.classList.remove('hidden');
+    authEmail.value = '';
+    authPassword.value = '';
+  });
+
+  // ---------- Achievement icons (purely cosmetic mapping) ----------
+  const ACHIEVEMENT_ICONS = {
+    first_steps: '🎯', problem_solver: '🧩', sharp_mind: '💡',
+    streak_master: '🔥', century_club: '🏆', explorer: '🧭',
+  };
+
+  function renderAchievements(earnedKeys, allAchievements) {
+    achievementGrid.innerHTML = allAchievements.map(a => {
+      const earned = earnedKeys.has(a.key);
+      return `
+        <div class="achievement-badge ${earned ? 'earned' : ''}">
+          <div class="badge-icon">${ACHIEVEMENT_ICONS[a.key] || '⭐'}</div>
+          <div class="badge-name">${a.name}</div>
+          <div class="badge-desc">${a.description}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadProfile() {
+    const res = await Auth.authedFetch('/api/me');
+    if (!res.ok) return;
+    const me = await res.json();
+
+    welcomeHeading.textContent = `Welcome back, ${me.username}!`;
+    streakStat.textContent = me.current_streak;
+    pointsStat.textContent = me.total_points;
+
+    const earnedKeys = new Set(me.achievements.map(a => a.key));
+    renderAchievements(earnedKeys, me.all_achievements);
+  }
+
+  function showAchievementToast(achievement) {
+    const toast = document.createElement('div');
+    toast.className = 'achievement-toast';
+    toast.textContent = `🎉 Achievement unlocked: ${achievement.name}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
+  }
+
+  // Called by app.js's showResults() once the quiz finishes
+  async function submitQuizCompletion(score, categoryBreakdown) {
+    try {
+      const res = await Auth.authedFetch('/api/quiz/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score, category_breakdown: categoryBreakdown }),
+      });
+      if (!res.ok) return;
+      const result = await res.json();
+
+      streakStat.textContent = result.current_streak;
+      pointsStat.textContent = result.total_points;
+
+      result.new_achievements.forEach((a, i) => {
+        setTimeout(() => showAchievementToast(a), i * 1200);
+      });
+
+      await loadProfile();
+    } catch (err) {
+      console.error('Failed to record quiz completion:', err);
+    }
+  }
+
+  async function enterApp() {
+    authWrap.classList.add('hidden');
+    appWrap.classList.remove('hidden');
+    await loadProfile();
+  }
+
+  // ---------- Boot ----------
+  (async () => {
+    try {
+      const session = await Auth.initSupabase();
+      if (session) {
+        await enterApp();
+      }
+    } catch (err) {
+      authError.innerHTML = `<div class="auth-error">${err.message}</div>`;
+    }
+  })();
+</script>
+</body>
+</html>
