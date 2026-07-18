@@ -58,3 +58,7 @@ uvicorn app.main:app --reload
 The in-memory answer store isn't backed by a database - fine at portfolio
 traffic levels, but would need Redis or similar for real concurrent-user
 scale, and doesn't survive a server restart mid-quiz.
+
+# Future Scope
+- Improve quiz at answers
+- Utilise only the user written prompts for IQ estimation and llm response only for context
